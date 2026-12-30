@@ -64,8 +64,8 @@
     <div id="app">
         <div id="lobby-screen" class="screen">
             <h1>💣 算術拆彈專家</h1>
-            <details style="margin-bottom: 12px; padding: 10px; border-radius: 10px; background: #333; border: 2px solid #555;">
-              <summary style="cursor: pointer; font-weight: bold; color: #aaa; outline: none;">⚙️ 進階：跨電信中繼設定 (TURN Server)</summary>
+            <details style="margin-bottom: 12px; padding: 10px; border-radius: 10px; background: #fafafa; border: 1px solid #ddd;">
+              <summary style="cursor: pointer; font-weight: bold; color: var(--text-main); outline: none;">⚙️ 進階：跨電信中繼設定 (TURN Server)</summary>
               <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
                 <input type="text" id="turn-host" placeholder="TURN 伺服器 (例: asia-east.relay.metered.ca)" style="padding: 10px; font-size: 14px; margin-bottom: 0;">
                 <input type="text" id="turn-user" placeholder="TURN Username" style="padding: 10px; font-size: 14px; margin-bottom: 0;">
@@ -77,7 +77,7 @@
                 <h2>創建房間 (Host)</h2>
                 <button onclick="initHost()" id="btn-init-host" class="btn-primary">建立房間</button>
                 <div id="host-waiting" style="display:none;">
-                    <p style="text-align: center; font-size: 1.2rem;">房間代碼: <strong id="room-code-display" style="color: #0f0; letter-spacing: 2px;"></strong></p>
+                    <p style="text-align: center; font-size: 1.2rem;">房間代碼: <strong id="room-code-display" style="color: #2ecc71; letter-spacing: 2px;"></strong></p>
                     <button id="btn-copy-invite" onclick="copyInviteLink()" style="width:100%; margin-bottom:10px;">📋 複製邀請連結</button>
                     <p id="guest-status" style="text-align: center; color: var(--warn);">等待隊友加入...</p>
                     <div class="difficulty-select">
@@ -93,9 +93,11 @@
                 <h2>加入房間 (Guest)</h2>
                 <input type="text" id="join-code" placeholder="輸入4碼代號" maxlength="4" />
                 <button onclick="joinGuest()" class="btn-primary">加入</button>
-                <p id="guest-waiting-msg" style="display:none; text-align: center; color: #0f0;">已連線！等待房主開始遊戲...</p>
+                <p id="guest-waiting-msg" style="display:none; text-align: center; color: #2ecc71; font-weight: bold;">已連線！等待房主開始遊戲...</p>
             </div>
-            <div class="version">v0.0.1</div>
+            
+            <div id="debug-log"></div>
+            <div class="version">v0.0.2</div>
         </div>
         <div id="game-screen" class="screen" style="display:none;">
             <header>
@@ -135,6 +137,23 @@
     </div>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script>
+        function appLog(msg) {
+            console.log(msg);
+            const dl = document.getElementById('debug-log');
+            if(dl) {
+                dl.innerText += `[LOG] ${msg}\n`;
+                dl.scrollTop = dl.scrollHeight;
+            }
+        }
+        function appErr(msg) {
+            console.error(msg);
+            const dl = document.getElementById('debug-log');
+            if(dl) {
+                dl.innerHTML += `<span style="color:red">[ERR] ${msg}</span>\n`;
+                dl.scrollTop = dl.scrollHeight;
+            }
+        }
+
         const difficulties = [
             { name: "Lv.1 初級拆彈", desc: "4張牌(1~9)，目標1~50。\n每題答對 +15秒" },
             { name: "Lv.2 進階拆彈", desc: "4張牌(2~13)，目標10~99。\n必含乘除。每題答對 +18秒" },
