@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>算術拆彈專家</title>
+    <style>
+        :root { --bg: #222; --text: #eee; --primary: #4e9af1; --danger: #e44; --warn: #f90; --card-bg: #fff; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); user-select: none; touch-action: manipulation; overflow: hidden; }
+        #app { max-width: 500px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; }
+        .screen { display: flex; flex-direction: column; height: 100%; padding: 10px; }
+        h1, h2, h3 { text-align: center; margin: 5px 0; }
+        .panel { background: #333; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        button { font-size: 1.1rem; padding: 10px 15px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; background: #555; color: #fff; font-weight: bold; transition: filter 0.1s; }
+        button:active { filter: brightness(0.8); }
+        .btn-primary { background: var(--primary); width: 100%; font-size: 1.3rem; padding: 15px; margin: 5px 0; }
+        .btn-danger { background: var(--danger); width: 100%; margin: 0; }
+        input { font-size: 1.2rem; padding: 10px; width: 100%; text-transform: uppercase; text-align: center; margin-bottom: 10px; border-radius: 5px; border: none; outline: none; }
+        header { display: flex; justify-content: space-between; background: #111; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+        .stat { text-align: center; font-size: 0.9rem; flex: 1; }
+        .highlight { font-size: 1.8rem; font-weight: bold; color: #0f0; }
+        .highlight-warn { font-size: 1.8rem; font-weight: bold; color: var(--danger); }
+        .workbench { flex: 1; background: #2a2a2a; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; align-items: center; border: 2px dashed #555; margin-bottom: 10px; }
+        .operators { display: flex; gap: 10px; margin-top: auto; }
+        .operators button { width: 50px; height: 50px; font-size: 1.5rem; border-radius: 25px; background: #444; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; }
+        .selected-op-display { font-size: 2rem; color: #ff0; height: 40px; margin-top: 5px; line-height: 40px; }
+        .hand-area { min-height: 140px; background: #1a1a1a; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; }
+        .card-container { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; width: 100%; min-height: 90px; }
+        .card { width: 60px; height: 90px; background: var(--card-bg); border-radius: 6px; box-shadow: 0 4px 0 #ccc, 0 5px 10px rgba(0,0,0,0.3); display: flex; flex-direction: column; justify-content: space-between; padding: 4px; font-weight: bold; font-size: 1.2rem; cursor: pointer; transition: transform 0.1s; color: #333; position: relative; }
+        .card:active { transform: translateY(4px); box-shadow: 0 0 0 #ccc, 0 1px 2px rgba(0,0,0,0.3); }
+        .card.selected { outline: 3px solid #ff0; transform: translateY(-10px); box-shadow: 0 14px 0 #ccc, 0 15px 10px rgba(0,0,0,0.3); }
+        .card.selected:active { transform: translateY(-6px); box-shadow: 0 10px 0 #ccc, 0 11px 10px rgba(0,0,0,0.3); }
+        .card.red { color: #e44; }
+        .card.blind { background: #555; color: #fff; justify-content: center; align-items: center; box-shadow: 0 4px 0 #222; font-size: 2rem; }
+        .card .top { align-self: flex-start; line-height: 1; }
+        .card .bottom { align-self: flex-end; transform: rotate(180deg); line-height: 1; }
+        .card .center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2rem; opacity: 0.2; }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .shake { animation: shake 0.3s; }
+        #flash-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,0,0,0.4); pointer-events: none; opacity: 0; transition: opacity 0.1s; z-index: 9999; }
+        #flash-overlay.flash { opacity: 1; }
+        .message-area { text-align: center; color: var(--warn); min-height: 24px; font-weight: bold; margin-bottom: 5px; }
+        .difficulty-select { display: flex; flex-direction: column; margin-top: 10px; }
+        .difficulty-select button { margin: 2px 0; }
+        #diff-desc { font-size: 0.9rem; color: #aaa; text-align: center; margin: 5px 0; min-height: 40px; white-space: pre-wrap; }
+        .version { text-align: center; font-size: 0.8rem; color: #666; margin-top: auto; }
+    </style>
+</head>
+<body>
+    <div id="flash-overlay"></div>
+    <div id="app">
+        <div id="lobby-screen" class="screen">
+            <h1>💣 算術拆彈專家</h1>
+            <div class="panel host-panel">
+                <h2>創建房間 (Host)</h2>
+                <button onclick="initHost()" id="btn-init-host" class="btn-primary">建立房間</button>
+                <div id="host-waiting" style="display:none;">
+                    <p style="text-align: center; font-size: 1.2rem;">房間代碼: <strong id="room-code-display" style="color: #0f0; letter-spacing: 2px;"></strong></p>
+                    <p id="guest-status" style="text-align: center; color: var(--warn);">等待隊友加入...</p>
+                    <div class="difficulty-select">
+                        <button onclick="setDifficulty(1)" id="btn-diff-1">Lv.1 初級拆彈</button>
+                        <button onclick="setDifficulty(2)" id="btn-diff-2">Lv.2 進階拆彈</button>
+                        <button onclick="setDifficulty(3)" id="btn-diff-3">Lv.3 地獄核心</button>
+                    </div>
+                    <p id="diff-desc"></p>
+                    <button id="btn-start" onclick="startGame()" style="display:none;" class="btn-primary">開始拆彈</button>
+                </div>
+            </div>
+            <div class="panel guest-panel" id="guest-panel-wrapper">
+                <h2>加入房間 (Guest)</h2>
+                <input type="text" id="join-code" placeholder="輸入4碼代號" maxlength="4" />
+                <button onclick="joinGuest()" class="btn-primary">加入</button>
+                <p id="guest-waiting-msg" style="display:none; text-align: center; color: #0f0;">已連線！等待房主開始遊戲...</p>
+            </div>
+            <div class="version">v1.0.0</div>
+        </div>
+        <div id="game-screen" class="screen" style="display:none;">
+            <header>
+                <div class="stat">目標密碼<br><span id="ui-target" class="highlight">24</span></div>
+                <div class="stat">剩餘時間<br><span id="ui-timer" class="highlight-warn">60</span>s</div>
+                <div class="stat">難度: <span id="ui-diff">Lv.1</span><br>拆彈數: <span id="ui-score">0</span></div>
+            </header>
+            <div class="message-area" id="ui-message"></div>
+            <div class="workbench">
+                <h3 style="margin-top:0; color:#aaa; font-size: 1rem;">共享運算台</h3>
+                <div id="ui-workbench-cards" class="card-container"></div>
+                <div id="ui-selected-op" class="selected-op-display"></div>
+                <div class="operators">
+                    <button onclick="sendAction('selectOp', '+')">＋</button>
+                    <button onclick="sendAction('selectOp', '-')">－</button>
+                    <button onclick="sendAction('selectOp', '*')">×</button>
+                    <button onclick="sendAction('selectOp', '/')">÷</button>
+                </div>
+            </div>
+            <div class="hand-area">
+                <h3 style="margin-top:0; color:#aaa; font-size: 1rem;">私密手牌區 (你)</h3>
+                <div id="ui-hand-cards" class="card-container"></div>
+            </div>
+            <footer>
+                <button onclick="sendAction('reset')" class="btn-danger">重置本題 (-5秒)</button>
+            </footer>
+        </div>
+        <div id="gameover-screen" class="screen" style="display:none; justify-content: center; align-items: center;">
+            <h1 style="font-size: 2.5rem; margin-bottom: 20px;">💥 炸彈引爆！</h1>
+            <div class="panel" style="width: 100%; text-align: center;">
+                <p style="font-size: 1.2rem;">挑戰難度: <span id="go-diff" style="color: var(--primary); font-weight: bold;"></span></p>
+                <p style="font-size: 1.2rem;">總拆彈數</p>
+                <p id="go-score" style="font-size: 4rem; color: var(--danger); margin: 10px 0; font-weight: bold;">0</p>
+            </div>
+            <button onclick="sendAction('backToLobby')" class="btn-primary" style="margin-top: 20px;">再玩一局 (返回大廳)</button>
+        </div>
+    </div>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script>
+        const difficulties = [
+            { name: "Lv.1 初級拆彈", desc: "4張牌(1~9)，目標1~50。\n每題答對 +15秒" },
+            { name: "Lv.2 進階拆彈", desc: "4張牌(2~13)，目標10~99。\n必含乘除。每題答對 +18秒" },
+            { name: "Lv.3 地獄核心", desc: "5張牌(1~13)，目標15~150。\n開局1張盲牌。每題答對 +22秒" }
+        ];
+        let peer = null, conn = null, myRole = 'none', timerInterval = null, lastPenaltyEvent = 0;
+        let gameState = { difficulty: 1, target: 0, timer: 60, score: 0, cards: [], originalCards: [], selectedOp: null, message: '', status: 'lobby', penaltyEvent: 0 };
+        function generatePuzzle(difficulty) {
+            let minTarget, maxTarget, cardCount, cardMin, cardMax, requireMulDiv;
+            if (difficulty === 1) { cardCount = 4; cardMin = 1; cardMax = 9; minTarget = 1; maxTarget = 50; requireMulDiv = false; } 
+            else if (difficulty === 2) { cardCount = 4; cardMin = 2; cardMax = 13; minTarget = 10; maxTarget = 99; requireMulDiv = true; } 
+            else { cardCount = 5; cardMin = 1; cardMax = 13; minTarget = 15; maxTarget = 150; requireMulDiv = false; }
+            let maxRetries = 2000;
+            while(maxRetries-- > 0) {
+                let cards = [];
+                for(let i=0; i<cardCount; i++) cards.push(Math.floor(Math.random() * (cardMax - cardMin + 1)) + cardMin);
+                let originalCards = [...cards], opsUsed = [], tempCards = [...cards], valid = true;
+                while(tempCards.length > 1) {
+                    let idx1 = Math.floor(Math.random() * tempCards.length); let val1 = tempCards.splice(idx1, 1)[0];
+                    let idx2 = Math.floor(Math.random() * tempCards.length); let val2 = tempCards.splice(idx2, 1)[0];
+                    let ops = ['+', '-', '*', '/'], op = ops[Math.floor(Math.random() * ops.length)], res;
+                    if (op === '/') {
+                        if (val2 !== 0 && val1 % val2 === 0) res = val1 / val2;
+                        else if (val1 !== 0 && val2 % val1 === 0) res = val2 / val1;
+                        else { valid = false; break; }
+                    } else if (op === '+') res = val1 + val2;
+                    else if (op === '-') res = Math.abs(val1 - val2);
+                    else if (op === '*') res = val1 * val2;
+                    opsUsed.push(op); tempCards.push(res);
+                }
+                if (!valid) continue;
+                let target = tempCards[0];
+                if (target < minTarget || target > maxTarget) continue;
+                if (requireMulDiv && !opsUsed.includes('*') && !opsUsed.includes('/')) continue;
+                return { originalCards, target };
+            }
+            return { originalCards: [1,2,3,4], target: 10 };
+        }
+        function nextPuzzle() {
+            let p = generatePuzzle(gameState.difficulty);
+            gameState.target = p.target; gameState.cards = []; gameState.selectedOp = null;
+            let suits = ['♠', '♥', '♦', '♣'];
+            let ranks = (val) => {
+                if (gameState.difficulty > 1) {
+                    if (val === 11) return 'J'; if (val === 12) return 'Q';
+                    if (val === 13) return 'K'; if (val === 1) return 'A';
+                }
+                return val.toString();
+            };
+            let hostCount = gameState.difficulty === 3 ? 3 : 2;
+            p.originalCards.forEach((val, idx) => {
+                gameState.cards.push({ id: 'orig_' + idx + '_' + Date.now(), val: val, owner: idx < hostCount ? 'host' : 'guest', pos: 'hand', blind: false, suit: suits[Math.floor(Math.random()*suits.length)], rank: ranks(val), selected: false });
+            });
+            if (gameState.difficulty === 3) gameState.cards[Math.floor(Math.random() * gameState.cards.length)].blind = true;
+            gameState.originalCards = JSON.parse(JSON.stringify(gameState.cards));
+        }
+        function initHost() {
+            let roomCode = Math.random().toString(36).substring(2, 10).toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 4);
+            peer = new Peer('BOMB-' + roomCode);
+            peer.on('open', id => {
+                myRole = 'host'; document.getElementById('btn-init-host').style.display = 'none'; document.getElementById('guest-panel-wrapper').style.display = 'none';
+                document.getElementById('room-code-display').innerText = roomCode; document.getElementById('host-waiting').style.display = 'block'; setDifficulty(1);
+            });
+            peer.on('connection', connection => { conn = connection; setupConnHost(); });
+            peer.on('error', err => alert('Host Error: ' + err.message));
+        }
+        function joinGuest() {
+            let code = document.getElementById('join-code').value.toUpperCase();
+            if (code.length !== 4) return alert('請輸入4碼代號');
+            peer = new Peer();
+            peer.on('open', id => { myRole = 'guest'; conn = peer.connect('BOMB-' + code); setupConnGuest(); });
+            peer.on('error', err => alert('Guest Error: ' + err.message));
+        }
+        function setupConnHost() {
+            conn.on('data', data => { if (data.type === 'action') handleAction(data.action, data.payload); });
+            conn.on('open', () => { document.getElementById('guest-status').innerText = '隊友已連線！可以開始遊戲'; document.getElementById('guest-status').style.color = '#0f0'; document.getElementById('btn-start').style.display = 'block'; sync(); });
+        }
+        function setupConnGuest() {
+            conn.on('data', data => { if (data.type === 'state') { gameState = data.state; render(); handleEffects(); } });
+            conn.on('open', () => { document.getElementById('guest-waiting-msg').style.display = 'block'; });
+        }
+        function sync() { if (myRole === 'host' && conn) { conn.send({ type: 'state', state: gameState }); } render(); handleEffects(); }
+        function setDifficulty(lvl) { if (myRole === 'host') { gameState.difficulty = lvl; render(); if (conn) sync(); } }
+        function startGame() {
+            if (myRole !== 'host') return;
+            gameState.timer = gameState.difficulty === 1 ? 60 : (gameState.difficulty === 2 ? 75 : 90);
+            gameState.score = 0; gameState.status = 'playing'; gameState.message = '拆彈開始！';
+            nextPuzzle(); startTimer(); sync();
+        }
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (gameState.status === 'playing' && gameState.timer > 0) {
+                    gameState.timer--; if (gameState.timer <= 0) { gameState.timer = 0; gameState.status = 'gameover'; }
+                    sync();
+                }
+            }, 1000);
+        }
+        function sendAction(action, payload) { if (myRole === 'host') handleAction(action, payload); else if (conn) conn.send({ type: 'action', action, payload }); }
+        function triggerPenalty(msg) {
+            gameState.timer = Math.max(0, gameState.timer - 5);
+            let unplayed = gameState.cards.filter(c => c.pos === 'hand' && !c.blind);
+            if (unplayed.length > 0) unplayed[Math.floor(Math.random() * unplayed.length)].blind = true;
+            gameState.penaltyEvent = Date.now(); gameState.message = msg;
+        }
+        function combineCards(c1, c2, op) {
+            let res;
+            if (op === '+') res = c1.val + c2.val;
+            else if (op === '-') res = c1.val - c2.val;
+            else if (op === '*') res = c1.val * c2.val;
+            else if (op === '/') {
+                if (c2.val === 0 || c1.val % c2.val !== 0) { triggerPenalty("無法整除！系統干擾"); c1.selected = false; gameState.selectedOp = null; sync(); return; }
+                res = c1.val / c2.val;
+            }
+            gameState.cards = gameState.cards.filter(c => c.id !== c1.id && c.id !== c2.id);
+            gameState.cards.push({ id: 'c_' + Date.now() + Math.random(), val: res, owner: 'none', pos: 'workbench', blind: false, suit: '★', rank: res.toString(), selected: false });
+            gameState.selectedOp = null; checkWinCondition(); sync();
+        }
+        function checkWinCondition() {
+            if (gameState.cards.every(c => c.pos === 'workbench') && gameState.cards.filter(c => c.pos === 'workbench').length === 1) {
+                if (gameState.cards.find(c => c.pos === 'workbench').val === gameState.target) {
+                    gameState.score++; gameState.timer += (gameState.difficulty === 1 ? 15 : gameState.difficulty === 2 ? 18 : 22);
+                    gameState.message = '拆彈成功！新密碼已產生'; nextPuzzle();
+                } else {
+                    triggerPenalty("計算錯誤！系統干擾並重新發牌");
+                    gameState.cards = JSON.parse(JSON.stringify(gameState.originalCards)); gameState.selectedOp = null;
+                    let unplayed = gameState.cards.filter(c => c.pos === 'hand' && !c.blind);
+                    if (unplayed.length > 0) unplayed[Math.floor(Math.random() * unplayed.length)].blind = true;
+                }
+            }
+        }
+        function handleAction(action, payload) {
+            if (gameState.status !== 'playing' && action !== 'backToLobby') return;
+            if (action === 'playCard') { let c = gameState.cards.find(x => x.id === payload); if (c && c.pos === 'hand') { c.pos = 'workbench'; c.blind = false; } } 
+            else if (action === 'selectCard') {
+                let c = gameState.cards.find(x => x.id === payload);
+                if (c && c.pos === 'workbench') {
+                    let selected = gameState.cards.filter(x => x.pos === 'workbench' && x.selected);
+                    if (c.selected) c.selected = false;
+                    else {
+                        if (selected.length === 0) c.selected = true;
+                        else if (selected.length === 1) {
+                            if (gameState.selectedOp) { combineCards(selected[0], c, gameState.selectedOp); return; } 
+                            else { selected[0].selected = false; c.selected = true; }
+                        }
+                    }
+                }
+            } else if (action === 'selectOp') {
+                if (gameState.cards.filter(x => x.pos === 'workbench' && x.selected).length === 1) gameState.selectedOp = payload;
+            } else if (action === 'reset') {
+                triggerPenalty("重置本題！時間扣除並產生盲牌"); gameState.cards = JSON.parse(JSON.stringify(gameState.originalCards)); gameState.selectedOp = null;
+            } else if (action === 'backToLobby') { gameState.status = 'lobby'; gameState.message = ''; }
+            sync();
+        }
+        function handleEffects() {
+            if (gameState.penaltyEvent && gameState.penaltyEvent !== lastPenaltyEvent) {
+                lastPenaltyEvent = gameState.penaltyEvent; document.body.classList.add('shake'); document.getElementById('flash-overlay').classList.add('flash');
+                setTimeout(() => { document.body.classList.remove('shake'); document.getElementById('flash-overlay').classList.remove('flash'); }, 300);
+                if (navigator.vibrate) navigator.vibrate(200);
+            }
+        }
+        function render() {
+            if (gameState.status === 'lobby') {
+                document.getElementById('lobby-screen').style.display = 'flex'; document.getElementById('game-screen').style.display = 'none'; document.getElementById('gameover-screen').style.display = 'none';
+                if (myRole === 'host') {
+                    for(let i=1; i<=3; i++) document.getElementById('btn-diff-'+i).style.background = (gameState.difficulty === i) ? 'var(--primary)' : '#555';
+                    document.getElementById('diff-desc').innerText = difficulties[gameState.difficulty-1].desc;
+                } else if (myRole === 'guest') document.getElementById('diff-desc').innerText = "房主選擇難度中: " + difficulties[gameState.difficulty-1].name;
+            } else if (gameState.status === 'playing') {
+                document.getElementById('lobby-screen').style.display = 'none'; document.getElementById('game-screen').style.display = 'flex'; document.getElementById('gameover-screen').style.display = 'none';
+                document.getElementById('ui-target').innerText = gameState.target; document.getElementById('ui-timer').innerText = gameState.timer; document.getElementById('ui-diff').innerText = 'Lv.' + gameState.difficulty; document.getElementById('ui-score').innerText = gameState.score; document.getElementById('ui-message').innerText = gameState.message;
+                document.getElementById('ui-selected-op').innerText = (gameState.selectedOp === '*' ? '×' : (gameState.selectedOp === '/' ? '÷' : gameState.selectedOp)) || '';
+                let wbContainer = document.getElementById('ui-workbench-cards'); let handContainer = document.getElementById('ui-hand-cards');
+                wbContainer.innerHTML = ''; handContainer.innerHTML = '';
+                gameState.cards.forEach(c => {
+                    let el = document.createElement('div'); el.className = 'card' + (c.selected ? ' selected' : '');
+                    if (c.blind) { el.classList.add('blind'); el.innerText = '?'; } 
+                    else {
+                        if (c.suit === '♥' || c.suit === '♦') el.classList.add('red');
+                        let suitDisplay = c.suit !== '★' ? c.suit : '';
+                        el.innerHTML = <div class="top"></div><div class="center"></div><div class="bottom"></div>;
+                    }
+                    if (c.pos === 'workbench') { el.onclick = () => sendAction('selectCard', c.id); wbContainer.appendChild(el); } 
+                    else if (c.pos === 'hand' && c.owner === myRole) { el.onclick = () => sendAction('playCard', c.id); handContainer.appendChild(el); }
+                });
+            } else if (gameState.status === 'gameover') {
+                document.getElementById('lobby-screen').style.display = 'none'; document.getElementById('game-screen').style.display = 'none'; document.getElementById('gameover-screen').style.display = 'flex';
+                document.getElementById('go-diff').innerText = difficulties[gameState.difficulty-1].name; document.getElementById('go-score').innerText = gameState.score;
+            }
+        }
+        render();
+    </script>
+</body>
+</html>
