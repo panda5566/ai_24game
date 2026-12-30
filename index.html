@@ -274,7 +274,7 @@
         }
         function initHost() {
             let roomCode = Math.random().toString(36).substring(2, 10).toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 4);
-            peer = new Peer('BOMB-' + roomCode, getIceConfig());
+            peer = new Peer('BOMB-' + roomCode, { config: getIceConfig() });
             peer.on('open', id => {
                 myRole = 'host'; document.getElementById('btn-init-host').style.display = 'none'; document.getElementById('guest-panel-wrapper').style.display = 'none';
                 document.getElementById('room-code-display').innerText = roomCode; document.getElementById('host-waiting').style.display = 'block'; setDifficulty(1);
@@ -285,7 +285,7 @@
         function joinGuest() {
             let code = document.getElementById('join-code').value.toUpperCase();
             if (code.length !== 4) return alert('請輸入4碼代號');
-            peer = new Peer(getIceConfig());
+            peer = new Peer({ config: getIceConfig() });
             peer.on('open', id => { myRole = 'guest'; conn = peer.connect('BOMB-' + code); setupConnGuest(); });
             peer.on('error', err => alert('Guest Error: ' + err.message));
         }
